@@ -1,0 +1,33 @@
+{
+  "environment": "four logical clients on loopback (no Wi-Fi)",
+  "samples_per_condition": 30,
+  "payload_bytes": 64,
+  "latency": "send issued -> message in every member's log, sender included",
+  "results": {
+    "rlp_direct": {
+      "median_ms": 1.048,
+      "p95_ms": 1.347,
+      "wire_bytes_per_message": 382.5,
+      "new_tcp_connections_per_message": 0.0
+    },
+    "poll_direct": {
+      "median_ms": 2.547,
+      "p95_ms": 3.237,
+      "wire_bytes_per_message": 1639.0,
+      "new_tcp_connections_per_message": 3.0
+    },
+    "rlp_group": {
+      "median_ms": 1.328,
+      "p95_ms": 1.708,
+      "wire_bytes_per_message": 693.0,
+      "new_tcp_connections_per_message": 0.0
+    },
+    "poll_group": {
+      "median_ms": 4.059,
+      "p95_ms": 4.442,
+      "wire_bytes_per_message": 2807.7,
+      "new_tcp_connections_per_message": 5.0
+    }
+  },
+  "integration_checks": "passed"
+}
