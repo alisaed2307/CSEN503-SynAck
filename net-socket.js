@@ -31,9 +31,9 @@ function openSocket(generation) {
     handleFrame(ws, event.data, generation, reconnect);
   };
   ws.onclose = reconnect;
-  // The server PINGs every 10 s. Hearing nothing for 25 s means the link is dead
+  // The server PINGs every 4 s. Hearing nothing for 10 s means the link is dead
   // (e.g. Wi-Fi dropped without a TCP FIN), so reconnect instead of waiting for TCP.
-  watchdog = setInterval(() => { if (Date.now() - lastHeard > 25000) reconnect(); }, 5000);
+  watchdog = setInterval(() => { if (Date.now() - lastHeard > 10000) reconnect(); }, 2000);
 }
 
 // Stop whichever transport is running. Bumping `generation` makes old loops and
