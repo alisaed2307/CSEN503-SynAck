@@ -36,7 +36,7 @@ Each RLP message is one WebSocket text frame. It has a header line of space-sepa
 | server → client | `MSG <id> <room> <sender> <created> <bytes>\n<body>` | a chat message (backlog or live) |
 | server → client | `ACK <nonce> <id>` | the SEND is committed to the database as message `id` |
 | server → client | `NAK <nonce> <status> <reason>` | the SEND is refused permanently (e.g. `403` not a member) |
-| server → client | `PING <token>` | liveness check, sent at least every 10 s |
+| server → client | `PING <token>` | liveness check, sent at least every 4 s |
 | server → client | `ERR <status> <reason>` | fatal error (bad syntax, signed out, idle); the server then closes |
 
 Example session:
@@ -59,7 +59,7 @@ The body `مرحبا` is 5 characters but 10 bytes in UTF-8, so its declared len
 
 Rules:
 - **Encapsulation check.** The receiver compares the declared body length with the bytes it received. A mismatch is a protocol error (`ERR 400`, close code 1002). Unknown commands, wrong field counts, a missing `HELLO` and an unsupported version are rejected the same way.
-- **Liveness.** The server PINGs at least every 10 s and measures the round-trip time from the PONG (the `websocket_rtt_ms` metric). A client that sends nothing for 30 s is closed with `ERR 408`. The browser reconnects if it hears nothing for 25 s. This catches a phone whose Wi-Fi dropped without a TCP FIN, which TCP alone would take minutes to notice.
+- **Liveness.** The server PINGs at least every 4 s and measures the round-trip time from the PONG (the `websocket_rtt_ms` metric). A client that sends nothing for 10 s (two or more missed PONGs) is closed with `ERR 408` and drops out of the online list. The browser reconnects if it hears nothing for 10 s. This catches a phone whose Wi-Fi dropped without a TCP FIN (for example airplane mode), which TCP alone would take minutes to notice. Measured on loopback: a silent socket is dropped after 10.0 s, a silent poller after 11.0 s.
 - **Reliability.** The same as the other protocols (below). The browser keeps a SEND in its outbox until the ACK arrives. If no ACK arrives within 8 s it retries with the same nonce.
 
 WebSocket framing (`ws.py`): the HTTP `Upgrade` handshake with `Sec-WebSocket-Accept = base64(SHA-1(key + GUID))`, 7/16/64-bit payload lengths, client-to-server masking (enforced), fragmentation, ping/pong/close control frames, UTF-8 validation and a 24 KB limit.
@@ -71,15 +71,24 @@ Long polling is a technique that runs on plain HTTP. The protocol is the set of 
 | Operation | Request | Reply |
 |---|---|---|
 | Send | `POST /api/messages` with `{"room","nonce","body"}` | `{"accepted":N}` after the database commit |
-| Receive / catch up | `GET /api/poll?after=N` | held up to 12 s; `{"messages":[...],"next":N}` as soon as there is anything after `N`, or an empty batch on timeout |
+| Receive / catch up | `GET /api/poll?after=N` | held up to 8 s; `{"messages":[...],"next":N}` as soon as there is anything after `N`, or an empty batch on timeout |
 | Continue | the client immediately polls again from `next` | |
 | Error | any request | `{"error":"..."}` with an HTTP error status (400, 401, 403, 409) |
 
 Each delivered message is `{"id","room","sender","body","created"}`, with `created` in Unix milliseconds.
 
+## Additional features and their known limits
+
+| Feature | What it does | Known limits |
+|---|---|---|
+| **Registration and permanent database** | Accounts (PBKDF2-hashed passwords), rooms and messages are stored in SQLite (`relay.sqlite3`), so history survives a server restart and follows the user to any device. | Sign-in sessions live in memory, so everyone signs in again after a restart. Traffic is plain HTTP, readable by anyone on the same Wi-Fi (use throwaway passwords). The database sits on one laptop with no backup. No password reset or account deletion. |
+| **Group chat** | A room with a title and up to 20 other members; every message is delivered to each member on either protocol, with the same no-loss/no-duplicate guarantees as a direct chat. | Members are fixed when the group is created: no adding, removing or leaving later. At most you + 20 others. No group admin and no renaming. |
+
+Messages can span several lines (Enter sends, Shift+Enter adds a line; on phones the send button sends) and hold 1–2000 characters.
+
 ## Shared reliability (no loss, no duplication, instant sync)
 
-- **Request deadlines.** Every HTTP request from the browser has a deadline: 20 s for a long poll (the server holds it up to 12 s) and 8 s for everything else. A request stuck on a dead Wi-Fi link is abandoned and retried, so it cannot block the outbox.
+- **Request deadlines.** Every HTTP request from the browser has a deadline: 15 s for a long poll (the server holds it up to 8 s) and 8 s for everything else. A request stuck on a dead Wi-Fi link is abandoned and retried, so it cannot block the outbox.
 
 - **Idempotent sends.** The browser gives each message a random nonce and keeps it in a localStorage outbox until it's acknowledged. `UNIQUE(sender, nonce)` in SQLite turns a retry into the same message ID, even when the retry goes over the other protocol.
 - **Acknowledge after commit.** `ACK` / `accepted` means the message is stored durably, not just that it was received.
@@ -144,5 +153,5 @@ The networking is split into four equal parts. Each part has a server side (Pyth
 `server.py` combines the parts: its `Handler` class inherits one mixin from each member's file.
 
 - `index.html`, `style.css` and `app.js` are the user interface (SynAck: WhatsApp-style, light and dark themes). `index.html` loads the four `net-*.js` files before `app.js`.
-- `GET /api/presence` lists who is online: users with an open RLP socket, or a long poll in the last 20 s. It is public so the sign-in screen can show who is on the network.
+- `GET /api/presence` lists who is online: users with an open RLP socket, or a long poll in the last 11 s (the 8 s hold plus 3 s slack). It is public so the sign-in screen can show who is on the network.
 - `benchmark.py` runs the integration checks and the four-condition benchmark. It includes a small stdlib WebSocket and RLP client.
