@@ -8,7 +8,7 @@
 // whole outbox. A timeout is treated like any network failure: the poll loop retries
 // and the message stays queued with the same nonce, so the retry cannot duplicate it.
 const REQUEST_TIMEOUT = 8000;  // ms; normal requests answer in well under a second
-const POLL_TIMEOUT = 20000;    // ms; the server holds a long poll for up to 12 s
+const POLL_TIMEOUT = 15000;    // ms; the server holds a long poll for up to 8 s
 
 async function api(path, data, signal, timeout = REQUEST_TIMEOUT) {
   const deadline = new AbortController();
@@ -39,7 +39,7 @@ async function api(path, data, signal, timeout = REQUEST_TIMEOUT) {
 function retryDelay() { return new Promise((resolve) => setTimeout(resolve, 1000)); }
 
 // The long-poll loop: ask for everything after our cursor; the server holds the request
-// until a message exists (or 12 s pass), then we immediately ask again from `next`.
+// until a message exists (or 8 s pass), then we immediately ask again from `next`.
 async function poll(generation, signal) {
   while (generation === state.generation) {
     wire("out", "GET /api/poll?after=" + state.cursor, true);
