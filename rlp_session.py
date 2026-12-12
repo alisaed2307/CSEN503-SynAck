@@ -24,8 +24,8 @@ import rlp
 import ws
 from errors import RequestError
 
-PING_EVERY = 10         # server sends PING at least this often
-SOCKET_IDLE_LIMIT = 30  # close a WebSocket that sends nothing for this long
+PING_EVERY = 4          # server sends PING at least this often (the client answers with PONG)
+SOCKET_IDLE_LIMIT = 10  # close a WebSocket that sends nothing for this long: 2+ PONGs missed = phone gone
 
 
 class RLPSessionMixin:
