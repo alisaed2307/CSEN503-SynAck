@@ -37,7 +37,8 @@ from reliability import ReliabilityMixin, open_database
 from rlp_session import RLPSessionMixin
 from rooms import RoomsMixin
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parent         # the server/ folder
+CLIENT = ROOT.parent / "client"                # the web pages the phones load
 POLL_HOLD = 8  # seconds a long poll waits for a message before answering empty
 STATIC = {  # URL path -> (file, content type)
     "/": ("index.html", "text/html"),
@@ -155,7 +156,7 @@ class Handler(CountingMixin, RoomsMixin, ReliabilityMixin, RLPSessionMixin, Base
             url = urlsplit(self.path)
             if not post and url.path in STATIC:
                 file, kind = STATIC[url.path]
-                self.raw((ROOT / file).read_bytes(), kind + "; charset=utf-8")
+                self.raw((CLIENT / file).read_bytes(), kind + "; charset=utf-8")
                 return
             if post or url.path == "/api/ws":
                 self.check_origin()
