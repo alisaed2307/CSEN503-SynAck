@@ -13,7 +13,7 @@ import time
 from collections import deque
 
 WINDOW = 10       # seconds covered by the rolling rate metrics
-POLL_ONLINE = 20  # presence: a polling user counts as online this long after their last request
+POLL_ONLINE = 11  # presence: a polling user counts as online this long after their last request (POLL_HOLD + 3 s slack)
 
 
 class Counted:
