@@ -565,6 +565,8 @@ function showView(name) {
 
 function updateBytes() {
   const input = byId("composer").body;
+  input.style.height = "auto";                      // grow with the text, up to 5 lines (CSS max-height)
+  if (input.value && input.scrollHeight) input.style.height = input.scrollHeight + "px";  // 0 while hidden
   const value = input.value;
   const bytes = utf8Length(value);
   const node = byId("bytes");
@@ -684,6 +686,13 @@ byId("composer").onsubmit = (event) => {
   } catch (err) { error(err); }
 };
 byId("composer").body.addEventListener("input", updateBytes);
+// Enter sends; Shift+Enter starts a new line. On phones (touch) Enter always adds a line and the
+// send button sends, like WhatsApp. isComposing keeps Arabic/Asian keyboards from sending mid-word.
+byId("composer").body.addEventListener("keydown", (event) => {
+  if (event.key !== "Enter" || event.shiftKey || event.isComposing || matchMedia("(pointer: coarse)").matches) return;
+  event.preventDefault();
+  byId("composer").requestSubmit();
+});
 byId("wire-clear").onclick = () => byId("wire-log").replaceChildren();
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden && state.room && chatOpen() && state.unread.has(state.room)) { state.unread.delete(state.room); scheduleRooms(); }
