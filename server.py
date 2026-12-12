@@ -38,7 +38,7 @@ from rlp_session import RLPSessionMixin
 from rooms import RoomsMixin
 
 ROOT = Path(__file__).resolve().parent
-POLL_HOLD = 12  # seconds a long poll waits for a message before answering empty
+POLL_HOLD = 8  # seconds a long poll waits for a message before answering empty
 STATIC = {  # URL path -> (file, content type)
     "/": ("index.html", "text/html"),
     "/style.css": ("style.css", "text/css"),
