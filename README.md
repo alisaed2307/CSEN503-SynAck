@@ -143,7 +143,7 @@ Results from the packaged loopback run (30 samples, 64-byte body):
 
 ```
 README.md
-docs/      Design Report.pdf
+Design Report.pdf
 server/    the Python server: server.py (entry point) and one module per networking part
 client/    the web app the phones load: index.html, style.css, app.js and the four net-*.js files
 tests/     benchmark.py (integration checks + benchmark) and results.json (its last packaged run)
