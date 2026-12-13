@@ -1,6 +1,6 @@
 """Integration checks + benchmark for both protocols (RLP and long polling), using a temporary database.
 
-Run:  python benchmark.py --samples 30 --output results.json
+Run:  python tests/benchmark.py --samples 30 --output tests/results.json
 
 For each protocol and for direct (2 members) and group (4 members) rooms it measures:
   * latency     time from issuing a send until the message is in every member's log,
@@ -16,6 +16,7 @@ import json
 import os
 import socket
 import statistics
+import sys
 import tempfile
 import threading
 import time
@@ -24,6 +25,7 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "server"))  # the modules under test
 import rlp
 import ws
 from server import Relay
