@@ -11,13 +11,13 @@ Server, client and benchmark use only the Python standard library.
 
 ## Run on the demo laptop
 
-1. Install Python 3.10 or later. From this directory run `python server.py --stats 5` (or `py server.py --stats 5` on Windows). `--stats` prints a metrics line to the console every 5 seconds.
+1. Install Python 3.10 or later. From the project's top folder run `python server/server.py --stats 5` (or `py server/server.py --stats 5` on Windows). `--stats` prints a metrics line to the console every 5 seconds.
 2. The server prints the addresses to open, for example `On the phones: http://192.168.1.4:8000`. Open that address on each phone on the same Wi-Fi, and `http://localhost:8000` on the laptop. (It finds the address by asking the OS which interface it would route through; `ipconfig` shows the same IPv4 address.)
 3. If the phones cannot reach the laptop, check the IP, the port, the firewall rule (Windows may block Python on networks marked "Public"), and whether the access point isolates wireless clients from each other. Test on the actual demo Wi-Fi early. Use disposable demo passwords, because traffic is cleartext HTTP.
 4. Register four accounts (**Create account** on the sign-in screen). Tap **+** and enter one username for a direct chat, or two or more usernames and a group name for a group. You can also tap a person in the online row above the chat list.
 5. Choose the protocol in the **Network** tab (**Live (RLP)** or **Polling**). Tap any message to see its journey and raw frames. Clients on different protocols can message each other, because both read and write the same message log.
 
-The database is `relay.sqlite3` (`--db PATH` to change it, `--port PORT` if 8000 is busy). Accounts and messages survive restarts, but sessions don't: after a restart, users sign in again.
+The database is `server/relay.sqlite3` (`--db PATH` to change it, `--port PORT` if 8000 is busy). Accounts and messages survive restarts, but sessions don't: after a restart, users sign in again.
 
 ## RLP/1 — the custom protocol
 
@@ -104,7 +104,7 @@ Messages can span several lines (Enter sends, Shift+Enter adds a line; on phones
 
 ## Verify and benchmark
 
-Run `python benchmark.py --samples 30 --output results.json`. It creates a temporary database and four client sessions, and checks:
+Run `python tests/benchmark.py --samples 30 --output tests/results.json`. It creates a temporary database and four client sessions, and checks:
 - one nonce retried over HTTP and over RLP is stored once
 - offline replay on both protocols
 - membership is enforced on both protocols
@@ -141,7 +141,15 @@ Results from the packaged loopback run (30 samples, 64-byte body):
 
 ## Code map
 
-The networking is split into four equal parts. Each part has a server side (Python) and a client side (JavaScript):
+```
+README.md
+docs/      Design Report.pdf
+server/    the Python server: server.py (entry point) and one module per networking part
+client/    the web app the phones load: index.html, style.css, app.js and the four net-*.js files
+tests/     benchmark.py (integration checks + benchmark) and results.json (its last packaged run)
+```
+
+The networking is split into four equal parts. Each part has a server side (Python, in `server/`) and a client side (JavaScript, in `client/`):
 
 | Member | Part | Server | Client |
 |---|---|---|---|
